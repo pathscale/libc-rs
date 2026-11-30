@@ -99,7 +99,7 @@ pub const fn decode_raw(raw: usize) -> SysResult<usize> {
     }
 }
 
-#[cfg(not(all(target_arch = "aarch64", target_os = "none")))]
+#[cfg(not(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi"))))]
 mod mock {
     #[cfg(test)]
     use core::sync::atomic::AtomicBool;
@@ -165,7 +165,7 @@ pub(crate) fn with_mock_syscall<R>(
 /// The caller must uphold the ABI and memory safety invariants required by syscall `nr`.
 #[inline]
 pub unsafe fn syscall0(nr: usize) -> SysResult<usize> {
-    #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+    #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
     {
         let ret: usize;
         // SAFETY: The caller upholds the syscall contract for `nr`.
@@ -179,7 +179,7 @@ pub unsafe fn syscall0(nr: usize) -> SysResult<usize> {
         }
         decode_raw(ret)
     }
-    #[cfg(not(all(target_arch = "aarch64", target_os = "none")))]
+    #[cfg(not(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi"))))]
     {
         mock::dispatch(nr, [0, 0, 0, 0, 0, 0])
     }
@@ -192,7 +192,7 @@ pub unsafe fn syscall0(nr: usize) -> SysResult<usize> {
 /// The caller must uphold the ABI and memory safety invariants required by syscall `nr`.
 #[inline]
 pub unsafe fn syscall1(nr: usize, a0: usize) -> SysResult<usize> {
-    #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+    #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
     {
         let ret: usize;
         // SAFETY: The caller upholds the syscall contract for `nr`.
@@ -206,7 +206,7 @@ pub unsafe fn syscall1(nr: usize, a0: usize) -> SysResult<usize> {
         }
         decode_raw(ret)
     }
-    #[cfg(not(all(target_arch = "aarch64", target_os = "none")))]
+    #[cfg(not(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi"))))]
     {
         mock::dispatch(nr, [a0, 0, 0, 0, 0, 0])
     }
@@ -219,7 +219,7 @@ pub unsafe fn syscall1(nr: usize, a0: usize) -> SysResult<usize> {
 /// The caller must uphold the ABI and memory safety invariants required by syscall `nr`.
 #[inline]
 pub unsafe fn syscall2(nr: usize, a0: usize, a1: usize) -> SysResult<usize> {
-    #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+    #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
     {
         let ret: usize;
         // SAFETY: The caller upholds the syscall contract for `nr`.
@@ -234,7 +234,7 @@ pub unsafe fn syscall2(nr: usize, a0: usize, a1: usize) -> SysResult<usize> {
         }
         decode_raw(ret)
     }
-    #[cfg(not(all(target_arch = "aarch64", target_os = "none")))]
+    #[cfg(not(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi"))))]
     {
         mock::dispatch(nr, [a0, a1, 0, 0, 0, 0])
     }
@@ -247,7 +247,7 @@ pub unsafe fn syscall2(nr: usize, a0: usize, a1: usize) -> SysResult<usize> {
 /// The caller must uphold the ABI and memory safety invariants required by syscall `nr`.
 #[inline]
 pub unsafe fn syscall3(nr: usize, a0: usize, a1: usize, a2: usize) -> SysResult<usize> {
-    #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+    #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
     {
         let ret: usize;
         // SAFETY: The caller upholds the syscall contract for `nr`.
@@ -263,7 +263,7 @@ pub unsafe fn syscall3(nr: usize, a0: usize, a1: usize, a2: usize) -> SysResult<
         }
         decode_raw(ret)
     }
-    #[cfg(not(all(target_arch = "aarch64", target_os = "none")))]
+    #[cfg(not(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi"))))]
     {
         mock::dispatch(nr, [a0, a1, a2, 0, 0, 0])
     }
@@ -276,7 +276,7 @@ pub unsafe fn syscall3(nr: usize, a0: usize, a1: usize, a2: usize) -> SysResult<
 /// The caller must uphold the ABI and memory safety invariants required by syscall `nr`.
 #[inline]
 pub unsafe fn syscall4(nr: usize, a0: usize, a1: usize, a2: usize, a3: usize) -> SysResult<usize> {
-    #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+    #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
     {
         let ret: usize;
         // SAFETY: The caller upholds the syscall contract for `nr`.
@@ -293,7 +293,7 @@ pub unsafe fn syscall4(nr: usize, a0: usize, a1: usize, a2: usize, a3: usize) ->
         }
         decode_raw(ret)
     }
-    #[cfg(not(all(target_arch = "aarch64", target_os = "none")))]
+    #[cfg(not(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi"))))]
     {
         mock::dispatch(nr, [a0, a1, a2, a3, 0, 0])
     }
@@ -313,7 +313,7 @@ pub unsafe fn syscall5(
     a3: usize,
     a4: usize,
 ) -> SysResult<usize> {
-    #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+    #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
     {
         let ret: usize;
         // SAFETY: The caller upholds the syscall contract for `nr`.
@@ -331,7 +331,7 @@ pub unsafe fn syscall5(
         }
         decode_raw(ret)
     }
-    #[cfg(not(all(target_arch = "aarch64", target_os = "none")))]
+    #[cfg(not(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi"))))]
     {
         mock::dispatch(nr, [a0, a1, a2, a3, a4, 0])
     }
@@ -352,7 +352,7 @@ pub unsafe fn syscall6(
     a4: usize,
     a5: usize,
 ) -> SysResult<usize> {
-    #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+    #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
     {
         let ret: usize;
         // SAFETY: The caller upholds the syscall contract for `nr`.
@@ -371,7 +371,7 @@ pub unsafe fn syscall6(
         }
         decode_raw(ret)
     }
-    #[cfg(not(all(target_arch = "aarch64", target_os = "none")))]
+    #[cfg(not(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi"))))]
     {
         mock::dispatch(nr, [a0, a1, a2, a3, a4, a5])
     }
@@ -382,7 +382,7 @@ pub unsafe fn syscall6(
 #[must_use]
 #[inline]
 pub fn read_thread_pointer() -> usize {
-    #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+    #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
     {
         let tp: usize;
         // SAFETY: `TPIDR_EL0` is readable at EL0 with no memory side effects.
@@ -395,14 +395,14 @@ pub fn read_thread_pointer() -> usize {
         }
         tp
     }
-    #[cfg(not(all(target_arch = "aarch64", target_os = "none")))]
+    #[cfg(not(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi"))))]
     {
         0
     }
 }
 
 /// Reads the AArch64 timer frequency register (`CNTFRQ_EL0`) on EL0 targets.
-#[cfg(all(target_arch = "aarch64", target_os = "none"))]
+#[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
 #[must_use]
 #[inline]
 pub(crate) fn read_cntfrq_el0() -> u64 {
@@ -419,7 +419,7 @@ pub(crate) fn read_cntfrq_el0() -> u64 {
 }
 
 /// Reads the AArch64 virtual counter register (`CNTVCT_EL0`) on EL0 targets.
-#[cfg(all(target_arch = "aarch64", target_os = "none"))]
+#[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
 #[must_use]
 #[inline]
 pub(crate) fn read_cntvct_el0() -> u64 {
@@ -440,7 +440,7 @@ pub(crate) fn read_cntvct_el0() -> u64 {
 /// # Safety
 ///
 /// Must only be invoked by the kernel signal-return path with a valid signal frame on the stack.
-#[cfg(all(target_arch = "aarch64", target_os = "none"))]
+#[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
 #[unsafe(naked)]
 pub(crate) unsafe extern "C" fn default_sigrestorer() -> ! {
     core::arch::naked_asm!("mov x8, #139", "svc #0", "brk #0",);
@@ -455,12 +455,12 @@ const _: () = {
 
 /// Triggers an immediate hardware trap (`brk #0`) on AArch64 EL0 targets.
 pub(crate) fn trap_abort() -> ! {
-    #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+    #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
     // SAFETY: `brk #0` immediately traps execution at EL0 without touching memory or stack.
     unsafe {
         core::arch::asm!("brk #0", options(noreturn, nostack, nomem));
     }
-    #[cfg(not(all(target_arch = "aarch64", target_os = "none")))]
+    #[cfg(not(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi"))))]
     {
         panic!("abort")
     }
@@ -473,7 +473,7 @@ pub(crate) fn trap_abort() -> ! {
 ///
 /// Must only be called as the final action of a detached thread whose stack mapping is
 /// `(map_base, map_len)` and with no live stack references remaining.
-#[cfg(all(target_arch = "aarch64", target_os = "none"))]
+#[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
 pub unsafe fn unmap_stack_and_exit(map_base: usize, map_len: usize) -> ! {
     // SAFETY: Caller guarantees no stack memory is accessed after `MUNMAP` and `EXIT` never returns.
     unsafe {
@@ -500,7 +500,7 @@ pub unsafe fn unmap_stack_and_exit(map_base: usize, map_len: usize) -> ! {
 /// `child_sp` must be 16-byte aligned with `[child_sp - 16, child_sp + 64)` mapped RW,
 /// `CLONE_SETTLS` must install a valid TCB in `tls` for `child_entry`, and `parent_tid`/`child_tid`
 /// must satisfy `CLONE` flags.
-#[cfg(all(target_arch = "aarch64", target_os = "none"))]
+#[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
 #[inline(never)]
 pub unsafe fn clone_thread(
     flags: u64,

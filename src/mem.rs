@@ -617,7 +617,7 @@ pub fn ct_eq(a: &[u8], b: &[u8]) -> bool {
 /// # Safety
 /// - `src` must be valid for reads of `n` bytes, and `dst` for writes of `n` bytes.
 /// - The memory regions must not overlap.
-#[cfg(all(feature = "symbols", target_os = "none"))]
+#[cfg(all(feature = "symbols", any(target_os = "none", target_os = "uefi")))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn memcpy(
     dst: *mut core::ffi::c_void,
@@ -631,7 +631,7 @@ pub unsafe extern "C" fn memcpy(
 ///
 /// # Safety
 /// - `src` must be valid for reads of `n` bytes, and `dst` for writes of `n` bytes.
-#[cfg(all(feature = "symbols", target_os = "none"))]
+#[cfg(all(feature = "symbols", any(target_os = "none", target_os = "uefi")))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn memmove(
     dst: *mut core::ffi::c_void,
@@ -645,7 +645,7 @@ pub unsafe extern "C" fn memmove(
 ///
 /// # Safety
 /// - `dst` must be valid for writes of `n` bytes.
-#[cfg(all(feature = "symbols", target_os = "none"))]
+#[cfg(all(feature = "symbols", any(target_os = "none", target_os = "uefi")))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn memset(
     dst: *mut core::ffi::c_void,
@@ -659,7 +659,7 @@ pub unsafe extern "C" fn memset(
 ///
 /// # Safety
 /// - `a` and `b` must each be valid for reads of `n` bytes.
-#[cfg(all(feature = "symbols", target_os = "none"))]
+#[cfg(all(feature = "symbols", any(target_os = "none", target_os = "uefi")))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn memcmp(
     a: *const core::ffi::c_void,
@@ -673,7 +673,7 @@ pub unsafe extern "C" fn memcmp(
 ///
 /// # Safety
 /// - `a` and `b` must each be valid for reads of `n` bytes.
-#[cfg(all(feature = "symbols", target_os = "none"))]
+#[cfg(all(feature = "symbols", any(target_os = "none", target_os = "uefi")))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn bcmp(
     a: *const core::ffi::c_void,
@@ -687,7 +687,7 @@ pub unsafe extern "C" fn bcmp(
 ///
 /// # Safety
 /// - `s` must point to a valid NUL-terminated string.
-#[cfg(all(feature = "symbols", target_os = "none"))]
+#[cfg(all(feature = "symbols", any(target_os = "none", target_os = "uefi")))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn strlen(s: *const core::ffi::c_char) -> usize {
     unsafe { c_strlen(s.cast::<u8>()) }
@@ -697,7 +697,7 @@ pub unsafe extern "C" fn strlen(s: *const core::ffi::c_char) -> usize {
 ///
 /// # Safety
 /// - `s` must be valid for reads up to `max_len` bytes or the first NUL byte.
-#[cfg(all(feature = "symbols", target_os = "none"))]
+#[cfg(all(feature = "symbols", any(target_os = "none", target_os = "uefi")))]
 #[unsafe(no_mangle)]
 pub unsafe extern "C" fn strnlen(s: *const core::ffi::c_char, max_len: usize) -> usize {
     unsafe { c_strnlen(s.cast::<u8>(), max_len) }

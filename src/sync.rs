@@ -4,7 +4,7 @@ use core::cell::UnsafeCell;
 use core::ops::{Deref, DerefMut};
 use core::sync::atomic::{AtomicU32, Ordering};
 
-#[cfg(all(target_arch = "aarch64", target_os = "none"))]
+#[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
 use crate::raw::{nr, syscall4, syscall6};
 use crate::time::Timespec;
 
@@ -15,7 +15,7 @@ pub const FUTEX_WAKE_PRIVATE: i32 = 129;
 
 /// Waits on futex `word` while its value equals `expected`, with an optional relative `timeout`.
 pub fn futex_wait(word: &AtomicU32, expected: u32, timeout: Option<&Timespec>) {
-    #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+    #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
     {
         let ts_ptr = timeout.map_or(0, |t| core::ptr::from_ref(t) as usize);
         // SAFETY: `word` is a valid 4-byte aligned `AtomicU32` and `ts_ptr` is null or valid.
@@ -31,7 +31,7 @@ pub fn futex_wait(word: &AtomicU32, expected: u32, timeout: Option<&Timespec>) {
             )
         };
     }
-    #[cfg(not(all(target_arch = "aarch64", target_os = "none")))]
+    #[cfg(not(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi"))))]
     {
         let _ = (word, expected, timeout);
         core::hint::spin_loop();
@@ -40,7 +40,7 @@ pub fn futex_wait(word: &AtomicU32, expected: u32, timeout: Option<&Timespec>) {
 
 /// Wakes at most one waiter blocked on futex `word`.
 pub fn futex_wake_one(word: &AtomicU32) -> usize {
-    #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+    #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
     {
         // SAFETY: `word` is a valid 4-byte aligned `AtomicU32`.
         unsafe {
@@ -54,7 +54,7 @@ pub fn futex_wake_one(word: &AtomicU32) -> usize {
             .unwrap_or(0)
         }
     }
-    #[cfg(not(all(target_arch = "aarch64", target_os = "none")))]
+    #[cfg(not(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi"))))]
     {
         let _ = word;
         0
@@ -63,7 +63,7 @@ pub fn futex_wake_one(word: &AtomicU32) -> usize {
 
 /// Wakes all waiters blocked on futex `word`.
 pub fn futex_wake_all(word: &AtomicU32) -> usize {
-    #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+    #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
     {
         // SAFETY: `word` is a valid 4-byte aligned `AtomicU32`.
         unsafe {
@@ -77,7 +77,7 @@ pub fn futex_wake_all(word: &AtomicU32) -> usize {
             .unwrap_or(0)
         }
     }
-    #[cfg(not(all(target_arch = "aarch64", target_os = "none")))]
+    #[cfg(not(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi"))))]
     {
         let _ = word;
         0

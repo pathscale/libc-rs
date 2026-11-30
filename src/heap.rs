@@ -73,7 +73,7 @@ impl ThreadMagazineSlot {
     }
 }
 
-#[cfg(not(all(target_arch = "aarch64", target_os = "none")))]
+#[cfg(not(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi"))))]
 #[inline]
 fn current_magazine_slot_index() -> usize {
     let tid = crate::thread::current_thread_id();
@@ -172,16 +172,16 @@ impl MmapHeapInner {
     }
 }
 
-#[cfg(all(target_arch = "aarch64", target_os = "none"))]
+#[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
 const TCB_MAG_CAP: usize = 8;
-#[cfg(all(target_arch = "aarch64", target_os = "none"))]
+#[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
 const TCB_MAG_BATCH: usize = 4;
 
-#[cfg(not(all(target_arch = "aarch64", target_os = "none")))]
+#[cfg(not(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi"))))]
 static GLOBAL_MAGAZINES: [ThreadMagazineSlot; 64] = [const { ThreadMagazineSlot::new() }; 64];
 
 pub(crate) fn flush_current_thread_magazine() {
-    #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+    #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
     {
         let tcb = crate::thread::current_tcb_ptr();
         // SAFETY: Accessing the calling thread's own inline TCB magazine arrays on thread exit.
@@ -251,7 +251,7 @@ impl MmapHeap {
 
     #[inline]
     unsafe fn alloc_small_cached(&self, class_idx: usize) -> *mut u8 {
-        #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+        #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
         {
             let tcb = crate::thread::current_tcb_ptr();
             // SAFETY: `tcb` belongs exclusively to the calling thread.
@@ -266,7 +266,7 @@ impl MmapHeap {
                 return self.alloc_small_refill_tcb(tcb, class_idx);
             }
         }
-        #[cfg(not(all(target_arch = "aarch64", target_os = "none")))]
+        #[cfg(not(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi"))))]
         {
             let slot = &GLOBAL_MAGAZINES[current_magazine_slot_index()];
             if slot
@@ -290,7 +290,7 @@ impl MmapHeap {
         }
     }
 
-    #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+    #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
     #[cold]
     #[inline(never)]
     unsafe fn alloc_small_refill_tcb(
@@ -321,7 +321,7 @@ impl MmapHeap {
         first
     }
 
-    #[cfg(not(all(target_arch = "aarch64", target_os = "none")))]
+    #[cfg(not(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi"))))]
     #[cold]
     #[inline(never)]
     unsafe fn alloc_small_refill(&self, slot: &ThreadMagazineSlot, class_idx: usize) -> *mut u8 {
@@ -358,7 +358,7 @@ impl MmapHeap {
 
     #[inline]
     unsafe fn free_small_cached(&self, ptr: *mut u8, block_ptr: *mut u8, class_idx: usize) {
-        #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+        #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
         {
             let _ = block_ptr;
             let tcb = crate::thread::current_tcb_ptr();
@@ -375,7 +375,7 @@ impl MmapHeap {
                 return;
             }
         }
-        #[cfg(not(all(target_arch = "aarch64", target_os = "none")))]
+        #[cfg(not(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi"))))]
         {
             let slot = &GLOBAL_MAGAZINES[current_magazine_slot_index()];
             if slot
@@ -400,7 +400,7 @@ impl MmapHeap {
         }
     }
 
-    #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+    #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
     #[cold]
     #[inline(never)]
     unsafe fn free_small_spill_tcb(
@@ -427,7 +427,7 @@ impl MmapHeap {
         }
     }
 
-    #[cfg(not(all(target_arch = "aarch64", target_os = "none")))]
+    #[cfg(not(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi"))))]
     #[cold]
     #[inline(never)]
     unsafe fn free_small_spill(&self, slot: &ThreadMagazineSlot, ptr: *mut u8, class_idx: usize) {

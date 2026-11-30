@@ -446,7 +446,7 @@ pub fn environ_vec() -> Vec<Vec<u8>> {
 #[macro_export]
 macro_rules! process_entry {
     ($main_fn:path) => {
-        #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+        #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
         #[allow(unsafe_code)]
         #[unsafe(naked)]
         #[unsafe(no_mangle)]
@@ -454,7 +454,7 @@ macro_rules! process_entry {
             core::arch::naked_asm!("mov x0, sp", "bl _libc_rs_start_rust", "brk #0",);
         }
 
-        #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+        #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
         #[allow(unsafe_code)]
         #[unsafe(no_mangle)]
         extern "C" fn _libc_rs_start_rust(sp: *const u64) -> ! {
@@ -466,7 +466,7 @@ macro_rules! process_entry {
             $crate::process::exit_group(code)
         }
 
-        #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+        #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
         #[allow(unsafe_code)]
         #[panic_handler]
         fn _libc_rs_process_panic(_info: &core::panic::PanicInfo) -> ! {

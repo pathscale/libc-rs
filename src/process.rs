@@ -336,11 +336,11 @@ pub unsafe fn sigaction(
             let mut tmp = *a;
             if tmp.sa_handler > SIG_IGN && tmp.sa_restorer == 0 {
                 tmp.sa_flags |= SA_RESTORER;
-                #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+                #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
                 {
                     tmp.sa_restorer = crate::raw::default_sigrestorer as *const () as usize;
                 }
-                #[cfg(not(all(target_arch = "aarch64", target_os = "none")))]
+                #[cfg(not(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi"))))]
                 {
                     tmp.sa_restorer = 1;
                 }

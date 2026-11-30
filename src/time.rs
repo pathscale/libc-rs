@@ -1,7 +1,7 @@
 //! Clocks, timestamps, and high-resolution sleep syscalls.
 
 use core::mem::size_of;
-#[cfg(all(target_arch = "aarch64", target_os = "none"))]
+#[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
 use core::sync::atomic::{AtomicU64, Ordering};
 
 use crate::errno::SysResult;
@@ -51,7 +51,7 @@ pub fn clock_gettime_syscall(clock_id: i32) -> SysResult<Timespec> {
 
 /// Queries the current value of `clock_id`.
 pub fn clock_gettime(clock_id: i32) -> SysResult<Timespec> {
-    #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+    #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
     if clock_id == CLOCK_MONOTONIC {
         static CACHED_HZ: AtomicU64 = AtomicU64::new(0);
         let mut hz = CACHED_HZ.load(Ordering::Relaxed);

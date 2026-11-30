@@ -29,7 +29,7 @@ pub const CLONE_CHILD_SETTID: u64 = 0x0100_0000;
 
 const JOIN_JOINABLE: u32 = 0;
 const JOIN_DETACHED: u32 = 1;
-#[cfg(all(target_arch = "aarch64", target_os = "none"))]
+#[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
 const JOIN_EXITING: u32 = 2;
 
 const _: () = assert!(MAX_TLS_KEYS == 64);
@@ -269,7 +269,7 @@ impl Drop for ThreadHandle {
     }
 }
 
-#[cfg(all(target_arch = "aarch64", target_os = "none"))]
+#[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
 unsafe extern "C" fn child_thread_start() -> ! {
     let tcb_ptr = current_tcb_ptr();
     // SAFETY: `CLONE_SETTLS` installed this child's valid `ThreadControlBlock` in `TPIDR_EL0`.
@@ -367,7 +367,7 @@ pub unsafe fn spawn_thread(
         (tid_addr, tid_addr)
     };
 
-    #[cfg(all(target_arch = "aarch64", target_os = "none"))]
+    #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
     // SAFETY: `child_sp`, `tcb`, and TID pointers are valid for `CLONE`.
     let clone_res = unsafe {
         crate::raw::clone_thread(
@@ -379,7 +379,7 @@ pub unsafe fn spawn_thread(
             child_thread_start,
         )
     };
-    #[cfg(not(all(target_arch = "aarch64", target_os = "none")))]
+    #[cfg(not(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi"))))]
     // SAFETY: Invoking mocked/host `CLONE` syscall with validated stack and TCB pointers.
     let clone_res = unsafe {
         crate::raw::syscall5(
@@ -394,7 +394,7 @@ pub unsafe fn spawn_thread(
 
     match clone_res {
         Ok(_) if detached => {
-            #[cfg(not(all(target_arch = "aarch64", target_os = "none")))]
+            #[cfg(not(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi"))))]
             // SAFETY: Under host mock syscalls no child thread runs, so reclaim simulated stack & TCB cleanly.
             unsafe {
                 let _ = munmap(map_base, total_map);
