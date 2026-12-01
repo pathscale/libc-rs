@@ -67,11 +67,17 @@ pub const MNT_DETACH: i32 = 2;
 pub const MNT_EXPIRE: i32 = 4;
 pub const UMOUNT_NOFOLLOW: i32 = 8;
 
-#[cfg(any(target_arch = "aarch64", test))]
+#[cfg(target_arch = "aarch64")]
 mod aarch64;
 
-#[cfg(any(target_arch = "aarch64", test))]
+#[cfg(target_arch = "aarch64")]
 pub use aarch64::Stat;
+
+#[cfg(target_arch = "x86_64")]
+mod x86_64;
+
+#[cfg(target_arch = "x86_64")]
+pub use x86_64::Stat;
 
 /// Invokes `f` with a pointer to a NUL-terminated path buffer.
 ///
@@ -163,7 +169,7 @@ pub fn open(path: &[u8], flags: i32, mode: u32) -> SysResult<RawFd> {
 pub fn statat(dirfd: RawFd, path: &[u8], flags: i32) -> SysResult<Stat> {
     with_c_path(path, |c_path| {
         let mut st = MaybeUninit::<Stat>::zeroed();
-        // SAFETY: `c_path` is a valid C string and `st` is a writable 128-byte `Stat` buffer.
+        // SAFETY: `c_path` is a valid C string and `st` is a writable `Stat` buffer.
         unsafe {
             syscall4(
                 nr::NEWFSTATAT,
@@ -190,7 +196,7 @@ pub fn lstat(path: &[u8]) -> SysResult<Stat> {
 /// Queries file metadata for an open file descriptor `fd`.
 pub fn fstat(fd: RawFd) -> SysResult<Stat> {
     let mut st = MaybeUninit::<Stat>::zeroed();
-    // SAFETY: `st` is a writable 128-byte `Stat` buffer.
+    // SAFETY: `st` is a writable `Stat` buffer.
     unsafe {
         syscall2(nr::FSTAT, fd as usize, st.as_mut_ptr() as usize)?;
         Ok(st.assume_init())
@@ -565,8 +571,10 @@ impl<'a> Iterator for DirentIter<'a> {
 mod tests {
     use super::*;
     use crate::raw::with_mock_syscall;
+    #[cfg(target_arch = "aarch64")]
     use core::mem::offset_of;
 
+    #[cfg(target_arch = "aarch64")]
     #[test]
     fn stat_layout_matches_aarch64_abi() {
         assert_eq!(size_of::<Stat>(), 128);

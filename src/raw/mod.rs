@@ -1,34 +1,62 @@
-//! Raw AArch64 `svc #0` system call dispatch and syscall numbers.
+//! Raw system call dispatch (AArch64 `svc #0`, x86-64 `syscall`) and syscall numbers.
 
 use crate::errno::{Errno, SysResult};
 
-// Accepted builds: the aarch64 unikernel targets, and a unit-test build on a host, where `mock`
-// answers every system call. Any other (architecture, operating system) pair is refused here
-// rather than compiled against a stub that returns `ENOSYS` at run time.
+// Accepted builds: the aarch64 unikernel targets, x86-64 with `target_os = "none"` (the Linux
+// kernel with no libc), and a unit-test build on a host, where `mock` answers every system call.
+// Any other (architecture, operating system) pair is refused here rather than compiled against a
+// stub that returns `ENOSYS` at run time.
 #[cfg(not(any(
     all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")),
+    all(target_arch = "x86_64", target_os = "none"),
     test
 )))]
 compile_error!(concat!(
-    "libc-rs has raw system calls for aarch64 with target_os \"none\" or \"uefi\" only; ",
-    "every other (architecture, operating system) pair is refused instead of being served ",
-    "by a stub that answers ENOSYS. A unit-test build on a host is the only other accepted build.",
+    "libc-rs has raw system calls for aarch64 with target_os \"none\" or \"uefi\" and for ",
+    "x86_64 with target_os \"none\" only; every other (architecture, operating system) pair is ",
+    "refused instead of being served by a stub that answers ENOSYS. A unit-test build on a host ",
+    "is the only other accepted build.",
 ));
 
-// Per-architecture module: the syscall number table and the assembly stubs that exist only on
-// AArch64. A host unit-test build reuses the AArch64 table because `mock` never issues a real
-// system call.
-#[cfg(any(target_arch = "aarch64", test))]
+// A system call table exists for these two architectures only, so the selection below is strict:
+// no architecture is served by another one's numbers, not even in a unit-test build.
+#[cfg(not(any(target_arch = "aarch64", target_arch = "x86_64")))]
+compile_error!("libc-rs has a system call table for aarch64 and x86_64 only.");
+
+// Per-architecture module: the syscall number table and the assembly stubs of that architecture.
+// A host unit-test build uses the table of the host architecture because `mock` never issues a
+// real system call.
+#[cfg(target_arch = "aarch64")]
 mod aarch64;
 
-#[cfg(any(target_arch = "aarch64", test))]
+#[cfg(target_arch = "aarch64")]
 pub use aarch64::nr;
+
+#[cfg(target_arch = "x86_64")]
+mod x86_64;
+
+#[cfg(target_arch = "x86_64")]
+pub use x86_64::nr;
 
 #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
 pub use aarch64::{clone_thread, unmap_stack_and_exit};
 
 #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
 pub(crate) use aarch64::{default_sigrestorer, read_cntfrq_el0, read_cntvct_el0};
+
+// x86-64 with `target_os = "none"`: the system call stubs and the thread pointer live in `x86_64`
+// and take the place of the two-body items below, which are compiled for every other build.
+#[cfg(all(target_arch = "x86_64", target_os = "none"))]
+pub use x86_64::{
+    install_main_thread_pointer, read_thread_pointer, syscall0, syscall1, syscall2, syscall3,
+    syscall4, syscall5, syscall6,
+};
+
+// `default_sigrestorer` waits for `process.rs`, whose `sigaction` still installs a fake restorer
+// on every build that is not the aarch64 unikernel.
+#[cfg(all(target_arch = "x86_64", target_os = "none"))]
+#[allow(unused_imports)]
+pub(crate) use x86_64::{default_sigrestorer, trap_abort};
 
 /// Decodes a raw `x0` return value from `svc #0` into [`SysResult<usize>`].
 ///
@@ -42,7 +70,10 @@ pub const fn decode_raw(raw: usize) -> SysResult<usize> {
     }
 }
 
-#[cfg(not(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi"))))]
+#[cfg(not(any(
+    all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")),
+    all(target_arch = "x86_64", target_os = "none")
+)))]
 mod mock {
     #[cfg(test)]
     use core::sync::atomic::AtomicBool;
@@ -106,6 +137,7 @@ pub(crate) fn with_mock_syscall<R>(
 /// # Safety
 ///
 /// The caller must uphold the ABI and memory safety invariants required by syscall `nr`.
+#[cfg(not(all(target_arch = "x86_64", target_os = "none")))]
 #[inline]
 pub unsafe fn syscall0(nr: usize) -> SysResult<usize> {
     #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
@@ -133,6 +165,7 @@ pub unsafe fn syscall0(nr: usize) -> SysResult<usize> {
 /// # Safety
 ///
 /// The caller must uphold the ABI and memory safety invariants required by syscall `nr`.
+#[cfg(not(all(target_arch = "x86_64", target_os = "none")))]
 #[inline]
 pub unsafe fn syscall1(nr: usize, a0: usize) -> SysResult<usize> {
     #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
@@ -160,6 +193,7 @@ pub unsafe fn syscall1(nr: usize, a0: usize) -> SysResult<usize> {
 /// # Safety
 ///
 /// The caller must uphold the ABI and memory safety invariants required by syscall `nr`.
+#[cfg(not(all(target_arch = "x86_64", target_os = "none")))]
 #[inline]
 pub unsafe fn syscall2(nr: usize, a0: usize, a1: usize) -> SysResult<usize> {
     #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
@@ -188,6 +222,7 @@ pub unsafe fn syscall2(nr: usize, a0: usize, a1: usize) -> SysResult<usize> {
 /// # Safety
 ///
 /// The caller must uphold the ABI and memory safety invariants required by syscall `nr`.
+#[cfg(not(all(target_arch = "x86_64", target_os = "none")))]
 #[inline]
 pub unsafe fn syscall3(nr: usize, a0: usize, a1: usize, a2: usize) -> SysResult<usize> {
     #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
@@ -217,6 +252,7 @@ pub unsafe fn syscall3(nr: usize, a0: usize, a1: usize, a2: usize) -> SysResult<
 /// # Safety
 ///
 /// The caller must uphold the ABI and memory safety invariants required by syscall `nr`.
+#[cfg(not(all(target_arch = "x86_64", target_os = "none")))]
 #[inline]
 pub unsafe fn syscall4(nr: usize, a0: usize, a1: usize, a2: usize, a3: usize) -> SysResult<usize> {
     #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
@@ -247,6 +283,7 @@ pub unsafe fn syscall4(nr: usize, a0: usize, a1: usize, a2: usize, a3: usize) ->
 /// # Safety
 ///
 /// The caller must uphold the ABI and memory safety invariants required by syscall `nr`.
+#[cfg(not(all(target_arch = "x86_64", target_os = "none")))]
 #[inline]
 pub unsafe fn syscall5(
     nr: usize,
@@ -285,6 +322,7 @@ pub unsafe fn syscall5(
 /// # Safety
 ///
 /// The caller must uphold the ABI and memory safety invariants required by syscall `nr`.
+#[cfg(not(all(target_arch = "x86_64", target_os = "none")))]
 #[inline]
 pub unsafe fn syscall6(
     nr: usize,
@@ -322,6 +360,7 @@ pub unsafe fn syscall6(
 
 /// Reads the hardware thread pointer register (`TPIDR_EL0`) on AArch64 EL0 targets,
 /// returning `0` on host test targets or before a thread control block is installed.
+#[cfg(not(all(target_arch = "x86_64", target_os = "none")))]
 #[must_use]
 #[inline]
 pub fn read_thread_pointer() -> usize {
@@ -345,6 +384,7 @@ pub fn read_thread_pointer() -> usize {
 }
 
 /// Triggers an immediate hardware trap (`brk #0`) on AArch64 EL0 targets.
+#[cfg(not(all(target_arch = "x86_64", target_os = "none")))]
 pub(crate) fn trap_abort() -> ! {
     #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
     // SAFETY: `brk #0` immediately traps execution at EL0 without touching memory or stack.

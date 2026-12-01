@@ -14,6 +14,12 @@ use crate::mem::{c_strlen, memchr};
 #[cfg(feature = "alloc")]
 use crate::sync::FutexMutex;
 
+#[cfg(all(target_arch = "x86_64", target_os = "none"))]
+mod reloc;
+
+#[cfg(all(target_arch = "x86_64", target_os = "none"))]
+pub use reloc::{refusal, relocate_self, start_x86_64};
+
 pub const AT_NULL: u64 = 0;
 pub const AT_PHDR: u64 = 3;
 pub const AT_PHENT: u64 = 4;
@@ -441,8 +447,12 @@ pub fn environ_vec() -> Vec<Vec<u8>> {
     })
 }
 
-/// Emits a freestanding `aarch64-unknown-none` process entry point (`_start`), stack initializer,
-/// and panic handler that exits via `exit_group` / `abort`.
+/// Emits a freestanding process entry point (`_start`), stack initializer, and panic handler that
+/// exits via `exit_group` / `abort`, for `aarch64-unknown-none` and for `x86_64-unknown-none`.
+///
+/// On x86-64 the stack initializer first applies the image's own relocations, installs the main
+/// thread's thread pointer and parses the initial stack. When any of that cannot be done the
+/// process exits with a code from `startup::refusal` instead of running.
 #[macro_export]
 macro_rules! process_entry {
     ($main_fn:path) => {
@@ -467,6 +477,40 @@ macro_rules! process_entry {
         }
 
         #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
+        #[allow(unsafe_code)]
+        #[panic_handler]
+        fn _libc_rs_process_panic(_info: &core::panic::PanicInfo) -> ! {
+            $crate::process::abort()
+        }
+
+        #[cfg(all(target_arch = "x86_64", target_os = "none"))]
+        #[allow(unsafe_code)]
+        #[unsafe(naked)]
+        #[unsafe(no_mangle)]
+        pub unsafe extern "C" fn _start() -> ! {
+            core::arch::naked_asm!(
+                "xor ebp, ebp",
+                "mov rdi, rsp",
+                "and rsp, -16",
+                "call _libc_rs_start_rust",
+                "ud2",
+            );
+        }
+
+        #[cfg(all(target_arch = "x86_64", target_os = "none"))]
+        #[allow(unsafe_code)]
+        #[unsafe(no_mangle)]
+        extern "C" fn _libc_rs_start_rust(sp: *const u64) -> ! {
+            // SAFETY: `sp` is the initial process stack pointer passed from `_start`, and this is
+            // the first Rust code to run in the process.
+            unsafe {
+                $crate::startup::start_x86_64(sp);
+            }
+            let code = $crate::startup::EntryOutcome::into_exit_code($main_fn());
+            $crate::process::exit_group(code)
+        }
+
+        #[cfg(all(target_arch = "x86_64", target_os = "none"))]
         #[allow(unsafe_code)]
         #[panic_handler]
         fn _libc_rs_process_panic(_info: &core::panic::PanicInfo) -> ! {

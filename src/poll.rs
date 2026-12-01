@@ -62,18 +62,24 @@ pub struct PollFd {
     pub revents: i16,
 }
 
-#[cfg(any(target_arch = "aarch64", test))]
+#[cfg(target_arch = "aarch64")]
 mod aarch64;
 
-#[cfg(any(target_arch = "aarch64", test))]
+#[cfg(target_arch = "aarch64")]
 pub use aarch64::EpollEvent;
+
+#[cfg(target_arch = "x86_64")]
+mod x86_64;
+
+#[cfg(target_arch = "x86_64")]
+pub use x86_64::EpollEvent;
 
 const _: () = {
     assert!(size_of::<PollFd>() == 8);
 };
 
 /// Waits for events on `fds` for up to `timeout_ms` milliseconds (`< 0` waits indefinitely),
-/// implemented via the AArch64 `ppoll` syscall.
+/// implemented via the `ppoll` syscall.
 pub fn poll(fds: &mut [PollFd], timeout_ms: i32) -> SysResult<usize> {
     let mut ts = Timespec::default();
     let ts_ptr = if timeout_ms < 0 {
@@ -126,6 +132,9 @@ pub fn epoll_ctl(epfd: RawFd, op: i32, fd: RawFd, event: Option<&EpollEvent>) ->
 }
 
 /// Waits for I/O events on `epfd` using `epoll_pwait2` with an optional nanosecond `timeout`.
+///
+/// `epoll_pwait2` needs Linux 5.11 or newer; where it is missing the kernel answers `ENOSYS`, which
+/// is returned as it is rather than papered over with a second system call.
 pub fn epoll_wait(
     epfd: RawFd,
     events: &mut [EpollEvent],
