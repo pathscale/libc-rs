@@ -3,10 +3,7 @@
 use core::sync::atomic::{AtomicU32, Ordering};
 
 use crate::errno::SysResult;
-use crate::raw::{syscall2, syscall5};
-
-const SYS_CLOCK_GETTIME: usize = 113;
-const SYS_PRCTL: usize = 167;
+use crate::raw::{nr, syscall2, syscall5};
 
 pub const UK_PR_REACTIVE_CREATE: usize = 0x5245_0001;
 pub const UK_PR_REACTIVE_CTL: usize = 0x5245_0002;
@@ -52,7 +49,7 @@ fn monotonic_now_ns() -> SysResult<u64> {
         tv_sec: 0,
         tv_nsec: 0,
     };
-    unsafe { syscall2(SYS_CLOCK_GETTIME, CLOCK_MONOTONIC, &mut ts as *mut Timespec as usize) }?;
+    unsafe { syscall2(nr::CLOCK_GETTIME, CLOCK_MONOTONIC, &mut ts as *mut Timespec as usize) }?;
     Ok((ts.tv_sec as u64)
         .saturating_mul(1_000_000_000)
         .saturating_add(ts.tv_nsec as u64))
@@ -73,7 +70,7 @@ impl ReactiveRing {
         let mut cap: u32 = 0;
         let ring_id = unsafe {
             syscall5(
-                SYS_PRCTL,
+                nr::PRCTL,
                 UK_PR_REACTIVE_CREATE,
                 &mut va as *mut u64 as usize,
                 &mut cap as *mut u32 as usize,
@@ -118,7 +115,7 @@ impl ReactiveRing {
         let op_interests = (op as usize) | ((interests as usize) << 32);
         unsafe {
             syscall5(
-                SYS_PRCTL,
+                nr::PRCTL,
                 UK_PR_REACTIVE_CTL,
                 self.ring_id as usize,
                 op_interests,
@@ -174,7 +171,7 @@ impl ReactiveRing {
         let header = self.header();
         header.user_wake.store(1, Ordering::SeqCst);
         if header.parked.load(Ordering::SeqCst) != 0 {
-            unsafe { syscall5(SYS_PRCTL, UK_PR_REACTIVE_WAKE, self.ring_id as usize, 0, 0, 0) }?;
+            unsafe { syscall5(nr::PRCTL, UK_PR_REACTIVE_WAKE, self.ring_id as usize, 0, 0, 0) }?;
         }
         Ok(())
     }
@@ -200,7 +197,7 @@ impl ReactiveRing {
         };
         unsafe {
             syscall5(
-                SYS_PRCTL,
+                nr::PRCTL,
                 UK_PR_REACTIVE_WAIT,
                 self.ring_id as usize,
                 deadline_ns as usize,
@@ -214,6 +211,6 @@ impl ReactiveRing {
 
 impl Drop for ReactiveRing {
     fn drop(&mut self) {
-        let _ = unsafe { syscall5(SYS_PRCTL, UK_PR_REACTIVE_CLOSE, self.ring_id as usize, 0, 0, 0) };
+        let _ = unsafe { syscall5(nr::PRCTL, UK_PR_REACTIVE_CLOSE, self.ring_id as usize, 0, 0, 0) };
     }
 }

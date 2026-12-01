@@ -62,18 +62,14 @@ pub struct PollFd {
     pub revents: i16,
 }
 
-/// AArch64 16-byte `struct epoll_event` layout (`events`, 4-byte pad, 64-bit `data`).
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct EpollEvent {
-    pub events: u32,
-    pub _pad: u32,
-    pub data: u64,
-}
+#[cfg(any(target_arch = "aarch64", test))]
+mod aarch64;
+
+#[cfg(any(target_arch = "aarch64", test))]
+pub use aarch64::EpollEvent;
 
 const _: () = {
     assert!(size_of::<PollFd>() == 8);
-    assert!(size_of::<EpollEvent>() == 16);
 };
 
 /// Waits for events on `fds` for up to `timeout_ms` milliseconds (`< 0` waits indefinitely),

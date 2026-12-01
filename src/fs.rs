@@ -1,6 +1,6 @@
 //! Filesystem metadata, path resolution, and directory iteration.
 
-use core::mem::{MaybeUninit, offset_of, size_of};
+use core::mem::MaybeUninit;
 
 use crate::errno::{EINVAL, ENAMETOOLONG, Errno, SysResult};
 use crate::fd::{AT_FDCWD, AT_REMOVEDIR, AT_SYMLINK_NOFOLLOW, RawFd};
@@ -67,36 +67,11 @@ pub const MNT_DETACH: i32 = 2;
 pub const MNT_EXPIRE: i32 = 4;
 pub const UMOUNT_NOFOLLOW: i32 = 8;
 
-/// 128-byte AArch64 file metadata structure (`struct stat`).
-#[repr(C)]
-#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
-pub struct Stat {
-    pub st_dev: u64,
-    pub st_ino: u64,
-    pub st_mode: u32,
-    pub st_nlink: u32,
-    pub st_uid: u32,
-    pub st_gid: u32,
-    pub st_rdev: u64,
-    pub pad1: u64,
-    pub st_size: i64,
-    pub st_blksize: i32,
-    pub pad2: i32,
-    pub st_blocks: i64,
-    pub st_atime: i64,
-    pub st_atime_nsec: i64,
-    pub st_mtime: i64,
-    pub st_mtime_nsec: i64,
-    pub st_ctime: i64,
-    pub st_ctime_nsec: i64,
-    pub unused: [u32; 2],
-}
+#[cfg(any(target_arch = "aarch64", test))]
+mod aarch64;
 
-const _: () = {
-    assert!(size_of::<Stat>() == 128);
-    assert!(offset_of!(Stat, st_size) == 48);
-    assert!(offset_of!(Stat, st_atime) == 72);
-};
+#[cfg(any(target_arch = "aarch64", test))]
+pub use aarch64::Stat;
 
 /// Invokes `f` with a pointer to a NUL-terminated path buffer.
 ///
@@ -590,6 +565,7 @@ impl<'a> Iterator for DirentIter<'a> {
 mod tests {
     use super::*;
     use crate::raw::with_mock_syscall;
+    use core::mem::offset_of;
 
     #[test]
     fn stat_layout_matches_aarch64_abi() {
