@@ -2,26 +2,25 @@
 
 use crate::errno::{Errno, SysResult};
 
-// Accepted builds: the aarch64 unikernel targets, x86-64 with `target_os = "none"` (the Linux
-// kernel with no libc), and a unit-test build on a host, where `mock` answers every system call.
-// Any other (architecture, operating system) pair is refused here rather than compiled against a
-// stub that returns `ENOSYS` at run time.
+// Firmware exposes no Linux syscall entry on x86-64.
 #[cfg(not(any(
     all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")),
-    all(target_arch = "x86_64", target_os = "none"),
+    all(target_arch = "x86_64", any(target_os = "none", target_os = "uefi")),
     test
 )))]
-compile_error!(concat!(
-    "libc-rs has raw system calls for aarch64 with target_os \"none\" or \"uefi\" and for ",
-    "x86_64 with target_os \"none\" only; every other (architecture, operating system) pair is ",
-    "refused instead of being served by a stub that answers ENOSYS. A unit-test build on a host ",
-    "is the only other accepted build.",
-));
+compile_error!("unsupported architecture or operating system for libc-rs raw calls");
 
 // A system call table exists for these two architectures only, so the selection below is strict:
 // no architecture is served by another one's numbers, not even in a unit-test build.
 #[cfg(not(any(target_arch = "aarch64", target_arch = "x86_64")))]
 compile_error!("libc-rs has a system call table for aarch64 and x86_64 only.");
+
+#[cfg(all(target_arch = "x86_64", target_os = "uefi"))]
+mod uefi;
+#[cfg(all(target_arch = "x86_64", target_os = "uefi"))]
+pub use uefi::{install_main_thread_pointer, read_thread_pointer, syscall0, syscall1, syscall2, syscall3, syscall4, syscall5, syscall6};
+#[cfg(all(target_arch = "x86_64", target_os = "uefi"))]
+pub(crate) use uefi::trap_abort;
 
 // Per-architecture module: the syscall number table and the assembly stubs of that architecture.
 // A host unit-test build uses the table of the host architecture because `mock` never issues a
@@ -72,7 +71,7 @@ pub const fn decode_raw(raw: usize) -> SysResult<usize> {
 
 #[cfg(not(any(
     all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")),
-    all(target_arch = "x86_64", target_os = "none")
+    all(target_arch = "x86_64", any(target_os = "none", target_os = "uefi"))
 )))]
 mod mock {
     #[cfg(test)]
@@ -137,7 +136,7 @@ pub(crate) fn with_mock_syscall<R>(
 /// # Safety
 ///
 /// The caller must uphold the ABI and memory safety invariants required by syscall `nr`.
-#[cfg(not(all(target_arch = "x86_64", target_os = "none")))]
+#[cfg(not(all(target_arch = "x86_64", any(target_os = "none", target_os = "uefi"))))]
 #[inline]
 pub unsafe fn syscall0(nr: usize) -> SysResult<usize> {
     #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
@@ -165,7 +164,7 @@ pub unsafe fn syscall0(nr: usize) -> SysResult<usize> {
 /// # Safety
 ///
 /// The caller must uphold the ABI and memory safety invariants required by syscall `nr`.
-#[cfg(not(all(target_arch = "x86_64", target_os = "none")))]
+#[cfg(not(all(target_arch = "x86_64", any(target_os = "none", target_os = "uefi"))))]
 #[inline]
 pub unsafe fn syscall1(nr: usize, a0: usize) -> SysResult<usize> {
     #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
@@ -193,7 +192,7 @@ pub unsafe fn syscall1(nr: usize, a0: usize) -> SysResult<usize> {
 /// # Safety
 ///
 /// The caller must uphold the ABI and memory safety invariants required by syscall `nr`.
-#[cfg(not(all(target_arch = "x86_64", target_os = "none")))]
+#[cfg(not(all(target_arch = "x86_64", any(target_os = "none", target_os = "uefi"))))]
 #[inline]
 pub unsafe fn syscall2(nr: usize, a0: usize, a1: usize) -> SysResult<usize> {
     #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
@@ -222,7 +221,7 @@ pub unsafe fn syscall2(nr: usize, a0: usize, a1: usize) -> SysResult<usize> {
 /// # Safety
 ///
 /// The caller must uphold the ABI and memory safety invariants required by syscall `nr`.
-#[cfg(not(all(target_arch = "x86_64", target_os = "none")))]
+#[cfg(not(all(target_arch = "x86_64", any(target_os = "none", target_os = "uefi"))))]
 #[inline]
 pub unsafe fn syscall3(nr: usize, a0: usize, a1: usize, a2: usize) -> SysResult<usize> {
     #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
@@ -252,7 +251,7 @@ pub unsafe fn syscall3(nr: usize, a0: usize, a1: usize, a2: usize) -> SysResult<
 /// # Safety
 ///
 /// The caller must uphold the ABI and memory safety invariants required by syscall `nr`.
-#[cfg(not(all(target_arch = "x86_64", target_os = "none")))]
+#[cfg(not(all(target_arch = "x86_64", any(target_os = "none", target_os = "uefi"))))]
 #[inline]
 pub unsafe fn syscall4(nr: usize, a0: usize, a1: usize, a2: usize, a3: usize) -> SysResult<usize> {
     #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
@@ -283,7 +282,7 @@ pub unsafe fn syscall4(nr: usize, a0: usize, a1: usize, a2: usize, a3: usize) ->
 /// # Safety
 ///
 /// The caller must uphold the ABI and memory safety invariants required by syscall `nr`.
-#[cfg(not(all(target_arch = "x86_64", target_os = "none")))]
+#[cfg(not(all(target_arch = "x86_64", any(target_os = "none", target_os = "uefi"))))]
 #[inline]
 pub unsafe fn syscall5(
     nr: usize,
@@ -322,7 +321,7 @@ pub unsafe fn syscall5(
 /// # Safety
 ///
 /// The caller must uphold the ABI and memory safety invariants required by syscall `nr`.
-#[cfg(not(all(target_arch = "x86_64", target_os = "none")))]
+#[cfg(not(all(target_arch = "x86_64", any(target_os = "none", target_os = "uefi"))))]
 #[inline]
 pub unsafe fn syscall6(
     nr: usize,
@@ -360,7 +359,7 @@ pub unsafe fn syscall6(
 
 /// Reads the hardware thread pointer register (`TPIDR_EL0`) on AArch64 EL0 targets,
 /// returning `0` on host test targets or before a thread control block is installed.
-#[cfg(not(all(target_arch = "x86_64", target_os = "none")))]
+#[cfg(not(all(target_arch = "x86_64", any(target_os = "none", target_os = "uefi"))))]
 #[must_use]
 #[inline]
 pub fn read_thread_pointer() -> usize {
@@ -384,7 +383,7 @@ pub fn read_thread_pointer() -> usize {
 }
 
 /// Triggers an immediate hardware trap (`brk #0`) on AArch64 EL0 targets.
-#[cfg(not(all(target_arch = "x86_64", target_os = "none")))]
+#[cfg(not(all(target_arch = "x86_64", any(target_os = "none", target_os = "uefi"))))]
 pub(crate) fn trap_abort() -> ! {
     #[cfg(all(target_arch = "aarch64", any(target_os = "none", target_os = "uefi")))]
     // SAFETY: `brk #0` immediately traps execution at EL0 without touching memory or stack.
